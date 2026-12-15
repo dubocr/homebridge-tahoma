@@ -112,7 +112,6 @@
             "key": {
               "title": "Device name",
               "type": "string",
-              "required": true,
               "description": "Device name, widget or uiClass type"
             },
             "blindMode": {

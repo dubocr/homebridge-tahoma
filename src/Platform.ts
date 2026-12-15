@@ -14,6 +14,21 @@ export let Characteristics: typeof Characteristic;
 const DEFAULT_RETRY_DELAY = 60;
 
 /**
+ * Make a device label acceptable as a HomeKit name.
+ * HAP-NodeJS 2 (Homebridge 2) warns about names that do not start and end with a letter
+ * or number, contain unsupported symbols or exceed 64 characters, and the Home app may
+ * refuse such accessories.
+ */
+export function sanitizeName(name: string): string {
+    const sanitized = String(name ?? '')
+        .replace(/[^\p{L}\p{N}\p{Zs}\u2019'&!._:;()/,-]/gu, ' ')
+        .replace(/\p{Zs}+/gu, ' ')
+        .substring(0, 64)
+        .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+    return sanitized.length > 0 ? sanitized : 'Device';
+}
+
+/**
  * HomebridgePlatform
  * This class is the main constructor for your plugin, this is where you should
  * parse the user config and discover/register accessories with Homebridge.
@@ -130,9 +145,16 @@ export class Platform implements DynamicPlatformPlugin {
 
                 if (accessory) {
                     // the accessory already exists
+                    // Fix names cached by previous versions that HomeKit (HAP-NodeJS 2) rejects
+                    const validName = sanitizeName(accessory.displayName);
+                    if (accessory.displayName !== validName) {
+                        accessory.displayName = validName;
+                        accessory.getService(Services.AccessoryInformation)?.updateCharacteristic(Characteristics.Name, validName);
+                        this.api.updatePlatformAccessories([accessory]);
+                    }
                     //this.log.info('Updating accessory:', accessory.displayName);
                     /*
-                    const newaccessory = new this.api.platformAccessory(device.label, device.uuid);
+                    const newaccessory = new this.api.platformAccessory(sanitizeName(device.label), device.uuid);
                     newaccessory.context.device = device;
                     await this.configureAccessory(newaccessory);
                     const services = newaccessory.services.map((service) => service.UUID);
@@ -144,7 +166,7 @@ export class Platform implements DynamicPlatformPlugin {
                 } else {
                     // the accessory does not yet exist, so we need to create it
                     this.log.info('Create accessory:', device.label);
-                    accessory = new this.api.platformAccessory(device.label, device.uuid);
+                    accessory = new this.api.platformAccessory(sanitizeName(device.label), device.uuid);
                     //accessory.context.device = device;
                     await this.configureAccessory(accessory);
                     this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
@@ -178,7 +200,7 @@ export class Platform implements DynamicPlatformPlugin {
                     if (!accessory) {
                         // the accessory does not yet exist, so we need to create it
                         this.log.info('Create accessory', actionGroup.label);
-                        accessory = new this.api.platformAccessory(actionGroup.label, actionGroup.oid);
+                        accessory = new this.api.platformAccessory(sanitizeName(actionGroup.label), actionGroup.oid);
                         await this.configureAccessory(accessory);
                         this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
                     }
