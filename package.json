@@ -14,7 +14,7 @@
     "url": "https://github.com/dubocr/homebridge-tahoma/issues"
   },
   "engines": {
-    "node": "^22.10.0 || ^24.0.0",
+    "node": "^22.10.0 || ^24.0.0 || ^26.0.0",
     "homebridge": "^1.8.0 || ^2.0.0"
   },
   "main": "dist/index.js",
