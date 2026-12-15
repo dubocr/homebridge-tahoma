@@ -21,7 +21,7 @@ export default class DomesticHotWaterProduction extends WaterHeatingSystem {
         if (this.device.hasState('core:NumberOfShowerRemainingState')) {
             this.currentShower = service.getCharacteristic(CurrentShowerCharacteristic);
             this.targetShower = service.getCharacteristic(TargetShowerCharacteristic);
-            this.targetShower.setProps({
+            this.setProps(this.targetShower, {
                 minValue: this.device.getNumber('core:MinimalShowerManualModeState'),
                 maxValue: this.device.getNumber('core:MaximalShowerManualModeState'),
             });

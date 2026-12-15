@@ -15,7 +15,7 @@ export default class AtlanticElectricalHeater extends HeatingSystem {
 
     protected registerMainService() {
         const service = super.registerMainService();
-        this.targetTemperature?.setProps({
+        this.setProps(this.targetTemperature, {
             minValue: FROSTPROTECTION_TEMP,
             maxValue: this.comfortTemperature,
             minStep: 1,

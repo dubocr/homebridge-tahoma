@@ -1,7 +1,7 @@
 import { Characteristics, Services } from './Platform.js';
-import { CharacteristicValue, HAPStatus, Logger, PlatformAccessory, Service } from 'homebridge';
+import { Characteristic, CharacteristicProps, CharacteristicValue, HAPStatus, Logger, PlatformAccessory, Service } from 'homebridge';
 import { Device, State, Command, Action, ExecutionState } from 'overkiz-client';
-import { Platform } from './Platform.js';
+import { Platform, sanitizeName } from './Platform.js';
 import { GREY } from './colors.js';
 
 export default abstract class Mapper {
@@ -85,7 +85,7 @@ export default abstract class Mapper {
 
     protected registerService(type: any, subtype?: string): Service {
         let service: Service;
-        const name = subtype ? this.translate(subtype) : this.device.label;
+        const name = sanitizeName(subtype ? this.translate(subtype) : this.device.label);
         if (subtype) {
             service = this.accessory.getServiceById(type, subtype) || this.accessory.addService(type, name, subtype);
         } else {
@@ -101,6 +101,31 @@ export default abstract class Mapper {
             });
         */
         return service;
+    }
+
+    /**
+     * Apply new props to a characteristic, first moving its current value inside the new range.
+     * HAP-NodeJS validates the current value against the new props and logs an
+     * "illegal value" warning (Homebridge 2) when it no longer fits.
+     */
+    protected setProps(characteristic: Characteristic | undefined, props: Partial<CharacteristicProps>) {
+        if (!characteristic) {
+            return;
+        }
+        const value = characteristic.value;
+        if (typeof value === 'number') {
+            const { validValues, minValue, maxValue } = props;
+            if (validValues && validValues.length > 0) {
+                if (!validValues.includes(value)) {
+                    characteristic.value = validValues[0];
+                }
+            } else if (typeof minValue === 'number' && value < minValue) {
+                characteristic.value = minValue;
+            } else if (typeof maxValue === 'number' && value > maxValue) {
+                characteristic.value = maxValue;
+            }
+        }
+        characteristic.setProps(props);
     }
 
     private translate(value: string) {

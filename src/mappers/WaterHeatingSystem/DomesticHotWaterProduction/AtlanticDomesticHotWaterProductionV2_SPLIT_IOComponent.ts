@@ -13,7 +13,7 @@ export default class AtlanticDomesticHotWaterProductionV2_SPLIT_IOComponent exte
 
     protected registerMainService(): Service {
         const service = super.registerMainService();
-        this.targetTemperature?.setProps({
+        this.setProps(this.targetTemperature, {
             minValue: 50.0,
             maxValue: 54.5,
             validValues: [50, 52, 54, 54.5, 55],
